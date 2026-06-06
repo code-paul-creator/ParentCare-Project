@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ParentCare — Family Health Tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.7.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f4; --bg3: #efefed;
+    --text: #1a1a18; --text2: #6b6b67; --text3: #9b9b96;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --info-bg: #e6f1fb; --info-text: #185fa5; --info-border: rgba(24,95,165,0.3);
+    --ok-bg: #eaf3de; --ok-text: #3b6d11; --ok-border: rgba(59,109,17,0.3);
+    --warn-bg: #faeeda; --warn-text: #854f0b; --warn-border: rgba(133,79,11,0.3);
+    --danger-bg: #fcebeb; --danger-text: #a32d2d; --danger-border: rgba(163,45,45,0.3);
+    --radius: 8px; --radius-lg: 12px;
+    --green: #1D9E75; --teal-light: #E1F5EE; --teal-dark: #0F6E56;
+    --pink-light: #FBEAF0; --pink-dark: #993556;
+    --orange: #D85A30; --amber: #BA7517;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a; --bg2: #252523; --bg3: #2e2e2b;
+      --text: #f0efe9; --text2: #a8a8a2; --text3: #6e6e69;
+      --border: rgba(255,255,255,0.12); --border2: rgba(255,255,255,0.22);
+      --info-bg: #0c3354; --info-text: #85b7eb; --info-border: rgba(133,183,235,0.3);
+      --ok-bg: #173404; --ok-text: #c0dd97; --ok-border: rgba(192,221,151,0.3);
+      --warn-bg: #412402; --warn-text: #fac775; --warn-border: rgba(250,199,117,0.3);
+      --danger-bg: #501313; --danger-text: #f09595; --danger-border: rgba(240,149,149,0.3);
+      --teal-light: #04342C; --teal-dark: #9FE1CB;
+      --pink-light: #4B1528; --pink-dark: #F4C0D1;
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg3);color:var(--text);min-height:100vh;padding:0 0 2rem}
+  .shell{max-width:420px;margin:0 auto;padding:0 12px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 0 0}
+  .app-title{font-size:20px;font-weight:600;color:var(--text)}
+  .app-sub{font-size:12px;color:var(--text2);margin-top:1px}
+  .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0}
+  .nav{display:flex;gap:4px;padding:14px 0 0}
+  .nav button{flex:1;padding:9px 2px 7px;font-size:11px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text2);cursor:pointer;transition:all .15s;line-height:1.2}
+  .nav button.active{background:var(--info-bg);color:var(--info-text);border-color:var(--info-border);font-weight:500}
+  .nav button i{font-size:15px;display:block;margin:0 auto 3px}
+  .page{display:none;padding-top:14px}
+  .page.active{display:block}
+  .card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:12px}
+  .badge{display:inline-block;font-size:11px;padding:2px 9px;border-radius:20px;font-weight:500;white-space:nowrap}
+  .badge-ok{background:var(--ok-bg);color:var(--ok-text)}
+  .badge-warn{background:var(--warn-bg);color:var(--warn-text)}
+  .badge-danger{background:var(--danger-bg);color:var(--danger-text)}
+  .badge-info{background:var(--info-bg);color:var(--info-text)}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .stat{background:var(--bg2);border-radius:var(--radius);padding:12px}
+  .stat-label{font-size:11px;color:var(--text2);margin-bottom:4px}
+  .stat-val{font-size:22px;font-weight:600;color:var(--text)}
+  .stat-sub{font-size:11px;color:var(--text3);margin-top:2px}
+  .tl-item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)}
+  .tl-item:last-child{border-bottom:none}
+  .tl-dot{width:10px;height:10px;border-radius:50%;margin-top:4px;flex-shrink:0}
+  .sec-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 8px}
+  .doc-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+  .doc-row:last-child{border-bottom:none}
+  .doc-icon{width:36px;height:36px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+  .vital-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+  .vital-row:last-child{border-bottom:none}
+  .alert-banner{background:var(--warn-bg);border:1px solid var(--warn-border);border-radius:var(--radius);padding:11px 13px;margin-bottom:13px;display:flex;align-items:flex-start;gap:10px}
+  label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px}
+  input[type=text],input[type=date],input[type=number],select,textarea{width:100%;padding:9px 11px;font-size:13px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);margin-bottom:10px;font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--info-text);box-shadow:0 0 0 3px var(--info-bg)}
+  textarea{resize:vertical;min-height:68px}
+  .btn-primary{width:100%;padding:11px;background:var(--info-bg);color:var(--info-text);border:1px solid var(--info-border);border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s}
+  .btn-primary:hover{opacity:.85}
+  .btn-secondary{padding:8px 14px;background:transparent;border:1px solid var(--border2);border-radius:var(--radius);font-size:13px;color:var(--text2);cursor:pointer;transition:background .15s}
+  .btn-secondary:hover{background:var(--bg2)}
+  .rec-filter{font-size:12px;padding:6px 14px}
+  .rec-filter.f-active{background:var(--info-bg);color:var(--info-text);border-color:var(--info-border)}
+  .share-box{background:var(--bg2);border-radius:var(--radius-lg);padding:14px;margin-bottom:12px}
+  .parent-card{flex:1;cursor:pointer;transition:box-shadow .15s}
+  .parent-card:hover{box-shadow:0 2px 12px rgba(0,0,0,.08)}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:100}
+  .modal{background:var(--bg);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:20px 16px 28px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto}
+  .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .modal-close{background:none;border:none;font-size:20px;color:var(--text2);cursor:pointer}
+  .chart-wrap{position:relative;height:160px;margin:12px 0}
+  .divider{border:none;border-top:1px solid var(--border);margin:12px 0}
+  .med-pill{display:inline-flex;align-items:center;gap:5px;background:var(--info-bg);color:var(--info-text);border-radius:20px;padding:3px 10px;font-size:12px;margin:3px 4px 3px 0}
+  .success-toast{background:var(--ok-bg);color:var(--ok-text);border:1px solid var(--ok-border);border-radius:var(--radius);padding:10px 14px;font-size:13px;font-weight:500;text-align:center;display:none;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div>
+      <div class="app-title">ParentCare</div>
+      <div class="app-sub">Health companion for your family</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div style="font-size:12px;color:var(--text2)" id="user-name">Paulami</div>
+      <div class="avatar" style="width:34px;height:34px;font-size:13px;background:var(--info-bg);color:var(--info-text)">PB</div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <div class="nav">
+    <button class="active" onclick="showPage('dashboard')"><i class="ti ti-home"></i>Home</button>
+    <button onclick="showPage('records')"><i class="ti ti-files"></i>Records</button>
+    <button onclick="showPage('vitals')"><i class="ti ti-heart-rate-monitor"></i>Vitals</button>
+    <button onclick="showPage('add')"><i class="ti ti-circle-plus"></i>Add</button>
+    <button onclick="showPage('share')"><i class="ti ti-share"></i>Share</button>
+  </div>
+
+  <!-- ═══ DASHBOARD ═══ -->
+  <div id="page-dashboard" class="page active">
+
+    <div class="alert-banner" id="alert-banner">
+      <i class="ti ti-bell" style="font-size:18px;color:var(--warn-text);flex-shrink:0;margin-top:1px"></i>
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--warn-text)">Reminder: Dad's BP check due today</div>
+        <div style="font-size:12px;color:var(--warn-text);margin-top:2px">Last recorded 7 days ago — schedule exceeded</div>
+      </div>
+      <button onclick="this.parentElement.style.display='none'" style="background:none;border:none;cursor:pointer;color:var(--warn-text);margin-left:auto;padding:0;font-size:16px"><i class="ti ti-x"></i></button>
+    </div>
+
+    <!-- Parent cards -->
+    <div style="display:flex;gap:10px;margin-bottom:14px">
+      <div class="card parent-card" onclick="goToParent('dad')">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="avatar" style="width:44px;height:44px;font-size:15px;background:var(--teal-light);color:var(--teal-dark)">RB</div>
+          <div>
+            <div style="font-size:14px;font-weight:600;color:var(--text)">Dad</div>
+            <div style="font-size:12px;color:var(--text2)">Ramesh, 64</div>
+            <span class="badge badge-warn" style="margin-top:4px">Hypertension</span>
+          </div>
+        </div>
+      </div>
+      <div class="card parent-card" onclick="goToParent('mom')">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="avatar" style="width:44px;height:44px;font-size:15px;background:var(--pink-light);color:var(--pink-dark)">SB</div>
+          <div>
+            <div style="font-size:14px;font-weight:600;color:var(--text)">Mom</div>
+            <div style="font-size:12px;color:var(--text2)">Sunita, 59</div>
+            <span class="badge badge-ok" style="margin-top:4px">Stable</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid" id="dash-stats">
+      <div class="stat"><div class="stat-label">Total records</div><div class="stat-val" id="s-total">24</div><div class="stat-sub">across both parents</div></div>
+      <div class="stat"><div class="stat-label">Last doctor visit</div><div class="stat-val">12d</div><div class="stat-sub">ago — Dr. Kulkarni</div></div>
+      <div class="stat"><div class="stat-label">Active medicines</div><div class="stat-val">5</div><div class="stat-sub">3 Dad · 2 Mom</div></div>
+      <div class="stat"><div class="stat-label">Upcoming</div><div class="stat-val">2</div><div class="stat-sub">appointments</div></div>
+    </div>
+
+    <!-- Recent activity -->
+    <div class="sec-label">Recent activity</div>
+    <div class="card" style="padding:6px 16px" id="activity-list">
+      <div class="tl-item">
+        <div class="tl-dot" style="background:var(--teal-dark)"></div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--text)">Blood test report uploaded</div><div style="font-size:12px;color:var(--text2)">Dad · CBC + Lipid panel · 2 days ago</div></div>
+        <span class="badge badge-info">New</span>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot" style="background:var(--orange)"></div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--text)">BP reading: 148/92</div><div style="font-size:12px;color:var(--text2)">Dad · 7 days ago · slightly high</div></div>
+        <span class="badge badge-warn">High</span>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot" style="background:var(--green)"></div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--text)">Cardiology consult</div><div style="font-size:12px;color:var(--text2)">Dad · Dr. Mehta · 12 days ago</div></div>
+        <span class="badge badge-ok">Done</span>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot" style="background:var(--pink-dark)"></div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--text)">Thyroid report uploaded</div><div style="font-size:12px;color:var(--text2)">Mom · TSH normal · 18 days ago</div></div>
+        <span class="badge badge-ok">Normal</span>
+      </div>
+    </div>
+
+    <!-- Upcoming -->
+    <div class="sec-label">Upcoming appointments</div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div><div style="font-size:13px;font-weight:500;color:var(--text)">Dr. Kulkarni — Follow-up</div><div style="font-size:12px;color:var(--text2)">Dad · Cardiology · 8 Jun 2026</div></div>
+        <span class="badge badge-warn">2 days</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-size:13px;font-weight:500;color:var(--text)">Dr. Nair — Routine checkup</div><div style="font-size:12px;color:var(--text2)">Mom · General · 15 Jun 2026</div></div>
+        <span class="badge badge-info">9 days</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ RECORDS ═══ -->
+  <div id="page-records" class="page">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <button class="btn-secondary rec-filter f-active" onclick="filterRec('all',this)">All</button>
+      <button class="btn-secondary rec-filter" onclick="filterRec('dad',this)">Dad</button>
+      <button class="btn-secondary rec-filter" onclick="filterRec('mom',this)">Mom</button>
+    </div>
+
+    <div class="sec-label">Medical documents</div>
+    <div class="card" style="padding:6px 16px" id="docs-list">
+      <div class="doc-row" data-who="dad">
+        <div class="doc-icon" style="background:var(--danger-bg)"><i class="ti ti-test-pipe" style="color:var(--danger-text)"></i></div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--text)">Blood test — CBC + Lipid</div><div style="font-size:11px;color:var(--text2)">Dad · Dr. Mehta Lab · 4 Jun 2026</div></div>
+        <span class="badge badge-warn">Review</span>
+      </div>
+      <div class="doc-row" data-who="dad">
+        <div class="doc-icon" style="background:var(--info-bg)"><i class="ti ti-heart" style="color:var(--info-text)"></i></div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--text)">Echocardiography report</div><div style="font-size:11px;color:var(--text2)">Dad · City Hospital · 25 May 2026</div></div>
+        <span class="badge badge-ok">Normal</span>
+      </div>
+      <div class="doc-row" data-who="dad">
+        <div class="doc-icon" style="background:var(--ok-bg)"><i class="ti ti-pill" style="color:var(--ok-text)"></i></div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--text)">Prescription — Amlodipine 5mg</div><div style="font-size:11px;color:var(--text2)">Dad · Dr. Kulkarni · 25 May 2026</div></div>
+        <span class="badge badge-info">Active</span>
+      </div>
+      <div class="doc-row" data-who="mom">
+        <div class="doc-icon" style="background:var(--pink-light)"><i class="ti ti-droplet" style="color:var(--pink-dark)"></i></div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--text)">Thyroid function test</div><div style="font-size:11px;color:var(--text2)">Mom · Metropolis Labs · 19 May 2026</div></div>
+        <span class="badge badge-ok">Normal</span>
+      </div>
+      <div class="doc-row" data-who="mom">
+        <div class="doc-icon" style="background:var(--warn-bg)"><i class="ti ti-bone" style="color:var(--warn-text)"></i></div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--text)">Bone density scan (DEXA)</div><div style="font-size:11px;color:var(--text2)">Mom · Sion Hospital · 2 May 2026</div></div>
+        <span class="badge badge-warn">Low-mild</span>
+      </div>
+      <div class="doc-row" data-who="dad">
+        <div class="doc-icon" style="background:var(--bg2)"><i class="ti ti-x-ray" style="color:var(--text2)"></i></div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--text)">Chest X-ray</div><div style="font-size:11px;color:var(--text2)">Dad · City Hospital · 10 Mar 2026</div></div>
+        <span class="badge badge-ok">Clear</span>
+      </div>
+    </div>
+
+    <div class="sec-label">Diagnosis history</div>
+    <div class="card" style="padding:6px 16px">
+      <div class="tl-item">
+        <div class="tl-dot" style="background:var(--orange);margin-top:5px"></div>
+        <div><div style="font-size:13px;font-weight:500;color:var(--text)">Essential Hypertension</div><div style="font-size:11px;color:var(--text2)">Dad · Since Jan 2024 · Ongoing · Dr. Kulkarni</div><div style="font-size:11px;color:var(--text3);margin-top:2px">Amlodipine 5mg · Telmisartan 40mg</div></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot" style="background:var(--amber);margin-top:5px"></div>
+        <div><div style="font-size:13px;font-weight:500;color:var(--text)">Type 2 Diabetes (pre-diabetic)</div><div style="font-size:11px;color:var(--text2)">Dad · Detected Aug 2025 · Monitoring · Dr. Mehta</div><div style="font-size:11px;color:var(--text3);margin-top:2px">FBS: 112 mg/dL · Diet controlled</div></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot" style="background:var(--pink-dark);margin-top:5px"></div>
+        <div><div style="font-size:13px;font-weight:500;color:var(--text)">Mild osteopenia</div><div style="font-size:11px;color:var(--text2)">Mom · Detected May 2026 · Dr. Nair</div><div style="font-size:11px;color:var(--text3);margin-top:2px">Calcium + Vit D supplementation started</div></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot" style="background:var(--green);margin-top:5px"></div>
+        <div><div style="font-size:13px;font-weight:500;color:var(--text)">Hypothyroidism — resolved</div><div style="font-size:11px;color:var(--text2)">Mom · 2022–2023 · TSH now normal · Dr. Nair</div></div>
+      </div>
+    </div>
+
+    <!-- Medicines -->
+    <div class="sec-label">Active medications</div>
+    <div class="card">
+      <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px">Dad</div>
+      <span class="med-pill"><i class="ti ti-pill" style="font-size:12px"></i>Amlodipine 5mg · once daily</span>
+      <span class="med-pill"><i class="ti ti-pill" style="font-size:12px"></i>Telmisartan 40mg · once daily</span>
+      <span class="med-pill"><i class="ti ti-pill" style="font-size:12px"></i>Atorvastatin 10mg · night</span>
+      <hr class="divider">
+      <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px">Mom</div>
+      <span class="med-pill" style="background:var(--pink-light);color:var(--pink-dark)"><i class="ti ti-pill" style="font-size:12px"></i>Calcium 500mg · twice daily</span>
+      <span class="med-pill" style="background:var(--pink-light);color:var(--pink-dark)"><i class="ti ti-pill" style="font-size:12px"></i>Vit D3 1000IU · once daily</span>
+    </div>
+  </div>
+
+  <!-- ═══ VITALS ═══ -->
+  <div id="page-vitals" class="page">
+
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button class="btn-secondary rec-filter f-active" id="vp-dad-btn" onclick="switchVitalParent('dad',this)">Dad</button>
+      <button class="btn-secondary rec-filter" id="vp-mom-btn" onclick="switchVitalParent('mom',this)">Mom</button>
+    </div>
+
+    <!-- BP chart for Dad -->
+    <div id="vitals-dad">
+      <div class="sec-label">Blood pressure trend</div>
+      <div class="card">
+        <div class="chart-wrap"><canvas id="bp-chart"></canvas></div>
+      </div>
+      <div class="sec-label">Recent readings</div>
+      <div class="card" style="padding:6px 16px" id="dad-vital-rows">
+        <div class="vital-row"><div style="font-size:12px;color:var(--text2)">6 Jun</div><div style="font-size:13px;font-weight:500;color:var(--text)">BP: 148/92</div><span class="badge badge-warn">High</span></div>
+        <div class="vital-row"><div style="font-size:12px;color:var(--text2)">30 May</div><div style="font-size:13px;font-weight:500;color:var(--text)">BP: 140/88</div><span class="badge badge-warn">Borderline</span></div>
+        <div class="vital-row"><div style="font-size:12px;color:var(--text2)">22 May</div><div style="font-size:13px;font-weight:500;color:var(--text)">BP: 135/84</div><span class="badge badge-ok">Controlled</span></div>
+        <div class="vital-row"><div style="font-size:12px;color:var(--text2)">14 May</div><div style="font-size:13px;font-weight:500;color:var(--text)">BP: 130/82</div><span class="badge badge-ok">Good</span></div>
+      </div>
+    </div>
+
+    <!-- Mom vitals -->
+    <div id="vitals-mom" style="display:none">
+      <div class="sec-label">Recent readings</div>
+      <div class="card" style="padding:6px 16px">
+        <div class="vital-row"><div style="font-size:12px;color:var(--text2)">1 Jun</div><div style="font-size:13px;font-weight:500;color:var(--text)">Weight: 62 kg</div><span class="badge badge-ok">Stable</span></div>
+        <div class="vital-row"><div style="font-size:12px;color:var(--text2)">28 May</div><div style="font-size:13px;font-weight:500;color:var(--text)">TSH: 2.8 mIU/L</div><span class="badge badge-ok">Normal</span></div>
+        <div class="vital-row"><div style="font-size:12px;color:var(--text2)">19 May</div><div style="font-size:13px;font-weight:500;color:var(--text)">SpO2: 98%</div><span class="badge badge-ok">Normal</span></div>
+        <div class="vital-row"><div style="font-size:12px;color:var(--text2)">14 May</div><div style="font-size:13px;font-weight:500;color:var(--text)">BP: 122/78</div><span class="badge badge-ok">Normal</span></div>
+      </div>
+    </div>
+
+    <!-- Add vital form -->
+    <div class="sec-label">Log a new reading</div>
+    <div class="card">
+      <label>Parent</label>
+      <select id="vp-select">
+        <option value="dad">Dad — Ramesh</option>
+        <option value="mom">Mom — Sunita</option>
+      </select>
+      <label>Vital type</label>
+      <select id="vtype">
+        <option>Blood pressure</option>
+        <option>Blood sugar (fasting)</option>
+        <option>Blood sugar (post-meal)</option>
+        <option>SpO2</option>
+        <option>Heart rate</option>
+        <option>Weight</option>
+        <option>Temperature</option>
+      </select>
+      <label>Reading</label>
+      <input type="text" id="vreading" placeholder="e.g. 130/82 or 104 mg/dL">
+      <label>Date</label>
+      <input type="date" id="vdate">
+      <label>Notes (optional)</label>
+      <textarea id="vnotes" placeholder="Symptoms, context, doctor comments..."></textarea>
+      <button class="btn-primary" onclick="saveVital()"><i class="ti ti-device-floppy"></i> Save reading</button>
+      <div class="success-toast" id="vital-toast"><i class="ti ti-check"></i> Vital reading saved!</div>
+    </div>
+    <div id="vitals-added"></div>
+  </div>
+
+  <!-- ═══ ADD RECORD ═══ -->
+  <div id="page-add" class="page">
+    <div class="sec-label">Add medical record</div>
+    <div class="card">
+      <label>For which parent</label>
+      <select id="rec-parent">
+        <option value="dad">Dad — Gebriel Andreis (64)</option>
+        <option value="mom">Mom — Rose Andries (59)</option>
+      </select>
+      <label>Record type</label>
+      <select id="rtype">
+        <option>Doctor visit / consultation</option>
+        <option>Lab test report</option>
+        <option>Prescription</option>
+        <option>Diagnosis</option>
+        <option>Scan / X-ray / imaging</option>
+        <option>Hospital discharge summary</option>
+        <option>Vaccination record</option>
+        <option>Surgery record</option>
+        <option>Allergy record</option>
+      </select>
+      <label>Doctor / hospital name</label>
+      <input type="text" id="rec-doctor" placeholder="e.g. Dr. Kulkarni, City Hospital">
+      <label>Date of record</label>
+      <input type="date" id="rec-date">
+      <label>Diagnosis / summary</label>
+      <textarea id="rec-summary" placeholder="What did the doctor say? What was diagnosed?"></textarea>
+      <label>Medicines prescribed (if any)</label>
+      <textarea id="rec-meds" placeholder="Medicine name, dosage, duration..." style="min-height:52px"></textarea>
+
+      <!-- File upload area -->
+      <div id="upload-area" style="border:2px dashed var(--border2);border-radius:var(--radius);padding:18px;text-align:center;margin-bottom:12px;cursor:pointer;transition:background .15s" onclick="document.getElementById('file-input').click()" ondragover="event.preventDefault();this.style.background='var(--info-bg)'" ondragleave="this.style.background=''" ondrop="handleDrop(event)">
+        <i class="ti ti-cloud-upload" style="font-size:26px;color:var(--text2);display:block;margin-bottom:8px"></i>
+        <div style="font-size:13px;color:var(--text2)">Tap to upload photo or PDF</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px">Prescription · Report · Discharge summary</div>
+        <div id="file-name" style="font-size:12px;color:var(--ok-text);margin-top:6px;font-weight:500"></div>
+      </div>
+      <input type="file" id="file-input" accept="image/*,.pdf" style="display:none" onchange="showFileName(this)">
+
+      <button class="btn-primary" onclick="saveRecord()"><i class="ti ti-circle-check"></i> Save record</button>
+      <div class="success-toast" id="rec-toast"><i class="ti ti-check"></i> Record saved and added to health timeline</div>
+    </div>
+
+    <!-- Saved records this session -->
+    <div id="new-records-list"></div>
+  </div>
+
+  <!-- ═══ SHARE ═══ -->
+  <div id="page-share" class="page">
+
+    <div class="sec-label">Doctor-ready summary</div>
+    <div class="share-box">
+      <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px">Generate patient summary</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.6">Creates a full medical summary with diagnoses, medications, vitals, and test results — formatted for a doctor to read at a glance.</div>
+      <label>Select parent</label>
+      <select id="share-parent">
+        <option value="dad">Dad — Gebriel Andries</option>
+        <option value="mom">Mom — Rose Andries</option>
+      </select>
+      <label>Include records from</label>
+      <select id="share-range">
+        <option>Last 3 months</option>
+        <option>Last 6 months</option>
+        <option>Last 1 year</option>
+        <option>All records</option>
+      </select>
+      <button class="btn-primary" onclick="generateSummary()"><i class="ti ti-file-description"></i> Generate summary</button>
+    </div>
+
+    <div id="share-preview" style="display:none">
+      <div class="card" id="summary-card">
+        <!-- filled by JS -->
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="btn-secondary" style="flex:1" onclick="copySummary()"><i class="ti ti-copy"></i> Copy text</button>
+        <button class="btn-secondary" style="flex:1" onclick="printSummary()"><i class="ti ti-printer"></i> Print / PDF</button>
+      </div>
+    </div>
+
+    <div class="sec-label">Emergency card</div>
+    <div class="card">
+      <div style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.6">Share with ambulance or emergency staff — blood group, allergies, contacts, key conditions.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        <div style="background:var(--danger-bg);border-radius:var(--radius);padding:12px;text-align:center">
+          <div style="font-size:11px;color:var(--danger-text);font-weight:600;margin-bottom:4px">BLOOD GROUP</div>
+          <div style="font-size:26px;font-weight:700;color:var(--danger-text)">B+</div>
+        </div>
+        <div style="background:var(--warn-bg);border-radius:var(--radius);padding:12px;text-align:center">
+          <div style="font-size:11px;color:var(--warn-text);font-weight:600;margin-bottom:4px">ALLERGY</div>
+          <div style="font-size:16px;font-weight:600;color:var(--warn-text);margin-top:4px">Penicillin</div>
+        </div>
+      </div>
+      <div style="background:var(--bg2);border-radius:var(--radius);padding:10px;margin-bottom:12px;font-size:12px;line-height:1.7">
+        <div style="font-weight:600;color:var(--text);margin-bottom:4px">Key conditions (Dad)</div>
+        <div style="color:var(--text2)">• Hypertension · Amlodipine 5mg, Telmisartan 40mg</div>
+        <div style="color:var(--text2)">• Pre-diabetic · Diet controlled</div>
+        <div style="font-weight:600;color:var(--text);margin:8px 0 4px">Emergency contact</div>
+        <div style="color:var(--text2)">Adrien Andries (Son) · +91 98XXX XXXXX</div>
+      </div>
+      <button class="btn-secondary" style="width:100%" onclick="alert('Emergency card link copied! Share it with first responders.')">
+        <i class="ti ti-share"></i> Share emergency card
+      </button>
+    </div>
+  </div>
+
+</div><!-- end shell -->
+
+<!-- MODAL for record details -->
+<div id="modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div style="font-size:16px;font-weight:600;color:var(--text)" id="modal-title">Record details</div>
+      <button class="modal-close" onclick="closeModal()"><i class="ti ti-x"></i></button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'parentcare_v1';
+function loadData(){
+  try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {records:[],vitals:[]}; }
+  catch(e){ return {records:[],vitals:[]}; }
+}
+function saveData(d){ localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+let appData = loadData();
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+const PAGES = ['dashboard','records','vitals','add','share'];
+function showPage(id){
+  PAGES.forEach(p=>{
+    document.getElementById('page-'+p).classList.toggle('active', p===id);
+  });
+  document.querySelectorAll('.nav button').forEach((b,i)=>{
+    b.classList.toggle('active', PAGES[i]===id);
+  });
+  if(id==='vitals') setTimeout(renderBPChart, 50);
+  if(id==='records') renderNewDocs();
+}
+function goToParent(who){
+  showPage('records');
+  const btn = document.querySelectorAll('.rec-filter')[who==='dad'?1:2];
+  filterRec(who, btn);
+}
+
+// ── Records filter ────────────────────────────────────────────────────────────
+function filterRec(who, btn){
+  document.querySelectorAll('.rec-filter').forEach(b=>b.classList.remove('f-active'));
+  btn.classList.add('f-active');
+  document.querySelectorAll('#docs-list .doc-row').forEach(r=>{
+    r.style.display = (who==='all' || r.dataset.who===who) ? 'flex' : 'none';
+  });
+}
+
+// ── Vitals toggle ─────────────────────────────────────────────────────────────
+function switchVitalParent(who, btn){
+  document.querySelectorAll('#page-vitals .rec-filter').forEach(b=>b.classList.remove('f-active'));
+  btn.classList.add('f-active');
+  document.getElementById('vitals-dad').style.display = who==='dad'?'block':'none';
+  document.getElementById('vitals-mom').style.display = who==='mom'?'block':'none';
+  if(who==='dad') setTimeout(renderBPChart, 50);
+}
+
+// ── BP Chart ──────────────────────────────────────────────────────────────────
+let bpChart = null;
+function renderBPChart(){
+  const ctx = document.getElementById('bp-chart');
+  if(!ctx) return;
+  const labels = ['14 May','22 May','30 May','6 Jun'];
+  const systolic = [130, 135, 140, 148];
+  const diastolic = [82, 84, 88, 92];
+  if(bpChart){ bpChart.destroy(); }
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+  const textColor = isDark ? '#a8a8a2' : '#6b6b67';
+  bpChart = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {label:'Systolic',data:systolic,borderColor:'#D85A30',backgroundColor:'rgba(216,90,48,0.08)',tension:.4,pointRadius:4,pointBackgroundColor:'#D85A30',borderWidth:2},
+        {label:'Diastolic',data:diastolic,borderColor:'#185fa5',backgroundColor:'rgba(24,95,165,0.08)',tension:.4,pointRadius:4,pointBackgroundColor:'#185fa5',borderWidth:2}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{font:{size:11},color:textColor}},tooltip:{mode:'index',intersect:false}},
+      scales:{
+        x:{grid:{color:gridColor},ticks:{color:textColor,font:{size:10}}},
+        y:{min:70,max:165,grid:{color:gridColor},ticks:{color:textColor,font:{size:10}}}
+      }
+    }
+  });
+}
+
+// ── Save vital ────────────────────────────────────────────────────────────────
+function saveVital(){
+  const who = document.getElementById('vp-select').value;
+  const type = document.getElementById('vtype').value;
+  const reading = document.getElementById('vreading').value.trim();
+  const date = document.getElementById('vdate').value;
+  if(!reading || !date){ alert('Please enter a reading and date.'); return; }
+  appData.vitals.push({who,type,reading,date,notes:document.getElementById('vnotes').value});
+  saveData(appData);
+  document.getElementById('vreading').value='';
+  document.getElementById('vnotes').value='';
+  const box = document.getElementById('vitals-added');
+  const div = document.createElement('div');
+  div.className='card';
+  div.style.cssText='border-left:3px solid #1D9E75;padding:10px 14px;margin-bottom:10px';
+  div.innerHTML=`<div style="font-size:13px;font-weight:500;color:var(--ok-text)"><i class="ti ti-check"></i> Saved</div><div style="font-size:12px;color:var(--text2);margin-top:3px">${who==='dad'?'Dad':'Mom'} · ${type} · ${reading} · ${date}</div>`;
+  box.prepend(div);
+  const toast = document.getElementById('vital-toast');
+  toast.style.display='block'; setTimeout(()=>toast.style.display='none', 2500);
+}
+
+// ── Save record ───────────────────────────────────────────────────────────────
+function saveRecord(){
+  const who = document.getElementById('rec-parent').value;
+  const type = document.getElementById('rtype').value;
+  const doctor = document.getElementById('rec-doctor').value.trim();
+  const date = document.getElementById('rec-date').value;
+  const summary = document.getElementById('rec-summary').value.trim();
+  const meds = document.getElementById('rec-meds').value.trim();
+  if(!date || !summary){ alert('Please fill in at least the date and summary.'); return; }
+  const rec = {who,type,doctor,date,summary,meds,id:Date.now()};
+  appData.records.push(rec);
+  saveData(appData);
+  // Reset
+  document.getElementById('rec-doctor').value='';
+  document.getElementById('rec-summary').value='';
+  document.getElementById('rec-meds').value='';
+  document.getElementById('file-name').textContent='';
+  renderNewDocs();
+  const toast = document.getElementById('rec-toast');
+  toast.style.display='block'; setTimeout(()=>toast.style.display='none', 2500);
+  // Update stat
+  const total = 24 + appData.records.length;
+  document.getElementById('s-total').textContent = total;
+}
+
+function renderNewDocs(){
+  const list = document.getElementById('new-records-list');
+  if(!appData.records.length){ list.innerHTML=''; return; }
+  list.innerHTML = '<div class="sec-label">Newly added this session</div>';
+  appData.records.slice().reverse().forEach(r=>{
+    const div = document.createElement('div');
+    div.className='card';
+    div.style.cssText='border-left:3px solid var(--ok-text)';
+    div.innerHTML=`
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div style="font-size:13px;font-weight:500;color:var(--text)">${r.type}</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:2px">${r.who==='dad'?'Dad':'Mom'}${r.doctor?' · '+r.doctor:''} · ${r.date}</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:4px;line-height:1.5">${r.summary}</div>
+          ${r.meds?`<div style="font-size:11px;color:var(--info-text);margin-top:4px"><i class="ti ti-pill" style="font-size:11px"></i> ${r.meds}</div>`:''}
+        </div>
+        <span class="badge badge-ok">Saved</span>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+// ── File upload ───────────────────────────────────────────────────────────────
+function showFileName(input){
+  if(input.files.length){
+    document.getElementById('file-name').textContent='✓ '+input.files[0].name;
+  }
+}
+function handleDrop(e){
+  e.preventDefault();
+  e.currentTarget.style.background='';
+  const f = e.dataTransfer.files[0];
+  if(f) document.getElementById('file-name').textContent='✓ '+f.name;
+}
+
+// ── Generate doctor summary ───────────────────────────────────────────────────
+const summaries = {
+  dad: {
+    name:'Gebriel Andries',age:'64 years',sex:'Male',
+    blood:'B+',allergy:'Penicillin',
+    diagnoses:['Essential Hypertension (since Jan 2024)','Pre-diabetic — FBS 112 mg/dL (Aug 2025)'],
+    meds:['Amlodipine 5mg — once daily','Telmisartan 40mg — once daily','Atorvastatin 10mg — at night'],
+    vitals:['BP: 148/92 (6 Jun 2026)','BP: 140/88 (30 May 2026)','FBS: 112 mg/dL (Apr 2026)'],
+    tests:['CBC + Lipid panel (4 Jun 2026) — review pending','Echocardiography (25 May 2026) — normal','Chest X-ray (10 Mar 2026) — clear'],
+    doctor:'Dr. Kulkarni (Cardiologist)'
+  },
+  mom: {
+    name:'Rose Andries',age:'59 years',sex:'Female',
+    blood:'O+',allergy:'None known',
+    diagnoses:['Mild osteopenia (detected May 2026)','Hypothyroidism — resolved 2023'],
+    meds:['Calcium 500mg — twice daily','Vitamin D3 1000IU — once daily'],
+    vitals:['TSH: 2.8 mIU/L (28 May 2026) — normal','SpO2: 98% (19 May 2026)','BP: 122/78 (14 May 2026) — normal'],
+    tests:['Thyroid function test (19 May 2026) — normal','Bone density DEXA scan (2 May 2026) — mild low'],
+    doctor:'Dr. Nair (General Physician)'
+  }
+};
+function generateSummary(){
+  const who = document.getElementById('share-parent').value;
+  const s = summaries[who];
+  const today = new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  const card = document.getElementById('summary-card');
+  card.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+      <div style="font-size:15px;font-weight:600;color:var(--text)">Patient Medical Summary</div>
+      <span class="badge badge-info">Generated ${today}</span>
+    </div>
+    <div style="background:var(--bg2);border-radius:var(--radius);padding:10px 12px;margin-bottom:12px">
+      <div style="font-size:14px;font-weight:600;color:var(--text)">${s.name} · ${s.age} · ${s.sex}</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:3px">Blood group: <strong>${s.blood}</strong> · Allergies: <strong>${s.allergy}</strong></div>
+      <div style="font-size:12px;color:var(--text2);margin-top:2px">Primary physician: ${s.doctor}</div>
+    </div>
+    <div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Active diagnoses</div>
+    ${s.diagnoses.map(d=>`<div style="font-size:12px;color:var(--text);margin-bottom:3px">• ${d}</div>`).join('')}
+    <hr class="divider">
+    <div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Current medications</div>
+    ${s.meds.map(m=>`<div style="font-size:12px;color:var(--text);margin-bottom:3px">• ${m}</div>`).join('')}
+    <hr class="divider">
+    <div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Recent vitals</div>
+    ${s.vitals.map(v=>`<div style="font-size:12px;color:var(--text);margin-bottom:3px">• ${v}</div>`).join('')}
+    <hr class="divider">
+    <div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Recent investigations</div>
+    ${s.tests.map(t=>`<div style="font-size:12px;color:var(--text);margin-bottom:3px">• ${t}</div>`).join('')}
+    ${appData.records.filter(r=>r.who===who).length ? `<hr class="divider"><div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Additional records (this session)</div>${appData.records.filter(r=>r.who===who).map(r=>`<div style="font-size:12px;color:var(--text);margin-bottom:3px">• ${r.type} — ${r.summary.slice(0,60)}${r.summary.length>60?'...':''} (${r.date})</div>`).join('')}` : ''}
+    <div style="font-size:11px;color:var(--text3);margin-top:14px;border-top:1px solid var(--border);padding-top:10px">Generated by ParentCare · Summary for medical use · ${today}</div>`;
+  document.getElementById('share-preview').style.display='block';
+}
+function copySummary(){
+  const who = document.getElementById('share-parent').value;
+  const s = summaries[who];
+  const today = new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  const text = `PATIENT MEDICAL SUMMARY — ${today}\n\nPatient: ${s.name} · ${s.age} · ${s.sex}\nBlood group: ${s.blood} · Allergies: ${s.allergy}\n\nDIAGNOSES:\n${s.diagnoses.map(d=>'• '+d).join('\n')}\n\nMEDICATIONS:\n${s.meds.map(m=>'• '+m).join('\n')}\n\nRECENT VITALS:\n${s.vitals.map(v=>'• '+v).join('\n')}\n\nINVESTIGATIONS:\n${s.tests.map(t=>'• '+t).join('\n')}\n\nGenerated by ParentCare`;
+  navigator.clipboard.writeText(text).then(()=>alert('Summary copied to clipboard!')).catch(()=>alert('Copy failed — please use Print instead.'));
+}
+function printSummary(){
+  window.print();
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+function closeModal(){ document.getElementById('modal').style.display='none'; }
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+document.getElementById('vdate').value = new Date().toISOString().split('T')[0];
+document.getElementById('rec-date').value = new Date().toISOString().split('T')[0];
+renderNewDocs();
+</script>
+</body>
+</html>
